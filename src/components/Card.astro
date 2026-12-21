@@ -10,22 +10,26 @@ type Props = {
 
 const { variant: Heading = "h2", id, data, filePath } = Astro.props;
 
-const { title, description, ...props } = data;
+const { title, description, tags, ...props } = data;
 ---
 
-<li class="my-6">
+<li class="border-border border-b py-6 first:pt-2">
   <a
     href={getPostUrl(id, filePath, Astro.currentLocale)}
-    class:list={[
-      "text-accent inline-block text-lg font-medium",
-      "decoration-dashed underline-offset-4 hover:underline",
-      "focus-visible:no-underline focus-visible:underline-offset-0",
-    ]}
+    class="group flex flex-col gap-1.5"
   >
-    <Heading transition:name={toTransitionName(id)}>
+    {
+      tags.length > 0 && (
+        <span class="text-accent font-mono text-xs">{tags[0]}</span>
+      )
+    }
+    <Heading
+      transition:name={toTransitionName(id)}
+      class="font-display group-hover:text-accent text-xl leading-snug font-semibold tracking-tight sm:text-[22px]"
+    >
       {title}
     </Heading>
   </a>
-  <Datetime {...props} />
-  <p>{description}</p>
+  <Datetime {...props} class="mt-2" />
+  <p class="text-muted-foreground mt-2 leading-relaxed">{description}</p>
 </li>

@@ -1,118 +1,492 @@
 ---
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import IconRss from "@/assets/icons/IconRss.svg";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+import "dayjs/locale/pt-br";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Socials from "@/components/Socials.astro";
-import Card from "@/components/Card.astro";
-import LinkButton from "@/components/LinkButton.astro";
+import GearMark from "@/components/GearMark.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { slugifyStr } from "@/utils/slugify";
+import { toTransitionName } from "@/utils/toTransitionName";
+import { resolveTimezone } from "@/utils/resolveTimezone";
+import {
+  author,
+  newsletter,
+  profileLinks,
+  trilhas,
+  videos,
+  youtubeChannelUrl,
+} from "@/data/devgears";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
-const { socials, posts: postsConfig } = config;
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 
 const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);
-const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
+const highlight =
+  sortedPosts.find(({ data }) => data.featured) ?? sortedPosts[0];
+const otherPosts = sortedPosts.filter(post => post !== highlight).slice(0, 3);
 const homePath = getRelativeLocaleUrl(locale, "");
+const trilhasPath = getRelativeLocaleUrl(locale, "trilhas");
+const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
+
+const trilhaBySlug = new Map(trilhas.map(trilha => [trilha.slug, trilha]));
+
+function labelFor(tags: string[]) {
+  for (const tag of tags) {
+    const trilha = trilhaBySlug.get(slugifyStr(tag));
+    if (trilha) return trilha.title;
+  }
+  return tags[0];
+}
+
+function formatDate(date: Date, tz?: string) {
+  return dayjs(date)
+    .tz(resolveTimezone(tz ?? config.site.timezone))
+    .locale("pt-br")
+    .format("D MMM YYYY");
+}
+
+const trilhaCards = trilhas.map((trilha, index) => ({
+  ...trilha,
+  number: String(index + 1).padStart(2, "0"),
+  count: sortedPosts.filter(({ data }) =>
+    data.tags.some(tag => slugifyStr(tag) === trilha.slug)
+  ).length,
+}));
 ---
 
 <Layout>
   <Header />
-  <main
-    id="main-content"
-    data-layout="index"
-    data-home-path={homePath}
-    class="app-layout my-1"
-  >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        DevGears
-      </h1>{" "}
-      <a
-        target="_blank"
-        href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
-        class="inline-block"
-        aria-label="RSS Feed"
-        title="RSS Feed"
+  <main id="main-content" data-layout="index" data-home-path={homePath}>
+    <section id="hero" class="dot-grid border-border border-b">
+      <div
+        class="site-layout flex flex-wrap items-center gap-12 py-16 sm:py-24"
       >
-        <IconRss
-          width={20}
-          height={20}
-          class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
-        />
-        <span class="sr-only">RSS Feed</span>
-      </a>
-
-      <p>
-        Conceitos de desenvolvimento de software explicados em português, por
-        Thiago Reis. Aqui você encontra textos sobre .NET, React, Linux e AI
-        Engineering, sempre com exemplos práticos.
-      </p>
-      {
-        socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
-              {t.home.socialLinks}:
+        <div class="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
+          <p class="section-label">Engenharia de software · IA aplicada</p>
+          <h1
+            class="font-display max-w-2xl text-[clamp(2.4rem,5vw,3.9rem)] leading-[1.04] font-bold tracking-[-0.025em]"
+          >
+            Engenharia de software com IA, explicada em português.
+          </h1>
+          <p
+            class="text-muted-foreground max-w-xl text-lg leading-relaxed sm:text-[19px]"
+          >
+            Sou Thiago Reis. Comecei no Linux antes de 2007, passei mais de dez
+            anos construindo sistemas em .NET, React e Azure e hoje mostro como
+            levar IA para produção com .NET e Python.
+          </p>
+          <div class="mt-2 flex flex-wrap gap-3">
+            <a
+              href={getRelativeLocaleUrl(locale, "posts")}
+              class="bg-ink text-ink-foreground hover:text-spark rounded-[10px] px-6 py-3.5 font-semibold"
+            >
+              Ler os artigos
+            </a>
+            <a
+              href={trilhasPath}
+              class="bg-surface border-border hover:border-accent hover:text-accent rounded-[10px] border px-6 py-3.5 font-semibold"
+            >
+              Ver as trilhas
+            </a>
+          </div>
+          <ul
+            class="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 font-mono text-[13px]"
+          >
+            {
+              profileLinks.map(({ name, url }) => (
+                <li>
+                  <a
+                    class="hover:text-accent underline underline-offset-4"
+                    href={url}
+                    rel="me noopener"
+                    target="_blank"
+                  >
+                    {name}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <figure
+          aria-label="Trajetória do autor em forma de histórico do git"
+          class="m-0 min-w-0 flex-[1_1_400px]"
+        >
+          <div
+            class="bg-ink border-ink-border text-ink-foreground overflow-hidden rounded-2xl border font-mono text-[13px] leading-[1.85] shadow-[0_32px_64px_-32px_rgba(11,18,32,0.55)] sm:text-sm"
+          >
+            <div
+              class="border-ink-border flex items-center gap-2 border-b px-4.5 py-3.5"
+              aria-hidden="true"
+            >
+              <span class="bg-ink-border size-2.5 rounded-full"></span>
+              <span class="bg-ink-border size-2.5 rounded-full"></span>
+              <span class="bg-ink-border size-2.5 rounded-full"></span>
+              <span class="text-ink-muted ms-2.5 text-xs">~/devgears</span>
             </div>
-            <Socials />
+            <div class="flex flex-col gap-0.5 overflow-x-auto px-6 pt-6 pb-7">
+              <div>
+                <span class="text-spark">$</span> git log --oneline --reverse
+              </div>
+              <div class="mt-2 text-[#cbd5e1]">
+                <span class="text-[#fbbf24]">a1f3c2e</span> linux: servidores, shell
+                e redes
+              </div>
+              <div class="text-[#cbd5e1]">
+                <span class="text-[#fbbf24]">7b9d04a</span> dev: C#, .NET, React e
+                Azure
+              </div>
+              <div class="text-white">
+                <span class="text-[#fbbf24]">e4c81f0</span> ia: LLMs, RAG e agentes
+                em produção
+              </div>
+              <div class="mt-3.5">
+                <span class="text-spark">$</span> cat devgears.md
+              </div>
+              <div class="text-white">Conceitos explicados por dentro.</div>
+              <div class="text-white">Código que roda, com o repositório.</div>
+              <div class="mt-3.5" aria-hidden="true">
+                <span class="text-spark">$</span>
+                <span
+                  class="bg-spark inline-block h-[18px] w-[9px] align-middle"
+                ></span>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="trilhas" class="site-layout flex flex-col gap-9 pt-20 pb-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-2.5">
+          <p class="section-label">Trilhas</p>
+          <h2
+            class="font-display text-[34px] font-bold tracking-tight sm:text-[38px]"
+          >
+            Por onde começar
+          </h2>
+        </div>
+        <a class="text-accent font-semibold hover:underline" href={trilhasPath}>
+          Ver todas as trilhas →
+        </a>
+      </div>
+      <ul class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+        {
+          trilhaCards.map(({ slug, title, description, number, count }) => (
+            <li>
+              <a
+                href={`${trilhasPath}#${slug}`}
+                class="bg-surface border-border hover:border-accent flex h-full flex-col gap-3 rounded-[14px] border p-7 transition-colors"
+              >
+                <span class="text-accent font-mono text-[13px]">{number}</span>
+                <span class="font-display text-[21px] font-semibold">
+                  {title}
+                </span>
+                <span class="text-muted-foreground text-[15px] leading-relaxed">
+                  {description}
+                </span>
+                <span class="text-muted-foreground mt-auto pt-2 font-mono text-xs">
+                  {count === 0
+                    ? "Em breve"
+                    : `${count} ${count === 1 ? "artigo" : "artigos"}`}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section
+      id="recent-posts"
+      class="site-layout flex flex-col gap-9 pt-16 pb-8"
+    >
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-2.5">
+          <p class="section-label">{t.home.recentPosts}</p>
+          <h2
+            class="font-display text-[34px] font-bold tracking-tight sm:text-[38px]"
+          >
+            O que saiu por último
+          </h2>
+        </div>
+        {
+          highlight && (
+            <a
+              class="text-accent font-semibold hover:underline"
+              href={getRelativeLocaleUrl(locale, "posts")}
+            >
+              {t.home.allPosts} →
+            </a>
+          )
+        }
+      </div>
+      {
+        highlight ? (
+          <div class="flex flex-wrap gap-6">
+            <a
+              href={getPostUrl(highlight.id, highlight.filePath, locale)}
+              class="bg-ink text-ink-foreground border-ink-border flex min-w-0 flex-[1_1_480px] flex-col justify-between gap-10 rounded-2xl border p-8 sm:p-10"
+            >
+              <span class="bg-spark self-start rounded-md px-2.5 py-1 font-mono text-xs text-[#0b1220]">
+                {labelFor(highlight.data.tags)}
+              </span>
+              <span class="flex flex-col gap-4">
+                <span
+                  class="font-display text-[28px] leading-[1.12] font-bold tracking-tight text-white sm:text-[34px]"
+                  transition:name={toTransitionName(highlight.id)}
+                >
+                  {highlight.data.title}
+                </span>
+                <span class="text-[16px] leading-relaxed text-[#cbd5e1]">
+                  {highlight.data.description}
+                </span>
+                <span class="text-ink-muted font-mono text-[13px]">
+                  {formatDate(
+                    highlight.data.pubDatetime,
+                    highlight.data.timezone
+                  )}
+                </span>
+              </span>
+            </a>
+            {otherPosts.length > 0 && (
+              <ul class="flex min-w-0 flex-[1_1_360px] flex-col">
+                {otherPosts.map(post => (
+                  <li class="border-border border-b">
+                    <a
+                      href={getPostUrl(post.id, post.filePath, locale)}
+                      class="group flex flex-col gap-2 py-5"
+                    >
+                      <span class="text-accent font-mono text-xs">
+                        {labelFor(post.data.tags)}
+                      </span>
+                      <span
+                        class="font-display group-hover:text-accent text-[21px] leading-snug font-semibold"
+                        transition:name={toTransitionName(post.id)}
+                      >
+                        {post.data.title}
+                      </span>
+                      <span class="text-muted-foreground font-mono text-xs">
+                        {formatDate(post.data.pubDatetime, post.data.timezone)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div class="bg-surface border-border rounded-2xl border border-dashed p-10 text-center">
+            <p class="font-display text-xl font-semibold">
+              Os primeiros artigos estão a caminho.
+            </p>
+            <p class="text-muted-foreground mt-2">
+              Enquanto isso, você pode acompanhar pelo{" "}
+              <a class="text-accent underline" href={rssHref}>
+                RSS
+              </a>
+              .
+            </p>
           </div>
         )
       }
     </section>
 
     {
-      featuredPosts.length > 0 && (
-        <section
-          id="featured"
-          class:list={[
-            "pt-12 pb-6",
-            { "border-border border-b": recentPosts.length > 0 },
-          ]}
+      videos.length > 0 && (
+        <section id="videos" class="site-layout flex flex-col gap-9 pt-16 pb-8">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-col gap-2.5">
+              <p class="section-label">Vídeos</p>
+              <h2 class="font-display text-[34px] font-bold tracking-tight sm:text-[38px]">
+                Código rodando, na tela
+              </h2>
+            </div>
+            {youtubeChannelUrl && (
+              <a
+                class="text-accent font-semibold hover:underline"
+                href={youtubeChannelUrl}
+                target="_blank"
+                rel="noopener"
+              >
+                Canal no YouTube →
+              </a>
+            )}
+          </div>
+          <ul class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
+            {videos.slice(0, 2).map(({ title, youtubeId, duration }) => (
+              <li>
+                <a
+                  href={`https://www.youtube.com/watch?v=${youtubeId}`}
+                  target="_blank"
+                  rel="noopener"
+                  class="group flex flex-col gap-3.5"
+                >
+                  <img
+                    src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+                    alt=""
+                    loading="lazy"
+                    class="bg-muted aspect-video w-full rounded-[14px] object-cover"
+                  />
+                  <span class="font-display group-hover:text-accent text-[21px] font-semibold">
+                    {title}
+                  </span>
+                  <span class="text-muted-foreground font-mono text-xs">
+                    YouTube{duration ? ` · ${duration}` : ""}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section id="acompanhe" class="bg-ink text-ink-foreground mt-16">
+      <div
+        class="site-layout flex flex-wrap items-center justify-between gap-10 py-20"
+      >
+        <div class="flex min-w-0 flex-[1_1_440px] flex-col gap-3.5">
+          <p
+            class="text-spark font-mono text-[13px] font-medium tracking-[0.08em] uppercase"
+          >
+            {newsletter.formAction ? "Newsletter" : "Acompanhe"}
+          </p>
+          <h2
+            class="font-display text-[32px] leading-[1.12] font-bold tracking-tight text-white sm:text-[38px]"
+          >
+            IA aplicada, sem hype, direto para você.
+          </h2>
+          <p class="max-w-lg text-[17px] leading-relaxed text-[#cbd5e1]">
+            {
+              newsletter.formAction
+                ? `Um resumo${newsletter.frequency ? ` ${newsletter.frequency}` : ""} com o que eu publiquei, o que testei e o que vale a sua atenção.`
+                : "Receba cada artigo novo pelo RSS ou acompanhe pelas redes."
+            }
+          </p>
+        </div>
+        {
+          newsletter.formAction ? (
+            <form
+              action={newsletter.formAction}
+              method="post"
+              class="flex min-w-0 flex-[1_1_360px] flex-col gap-2.5"
+            >
+              <label for="email-news" class="text-sm text-[#cbd5e1]">
+                Seu e-mail
+              </label>
+              <div class="flex flex-wrap gap-2.5">
+                <input
+                  id="email-news"
+                  name={newsletter.emailFieldName}
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="voce@exemplo.com"
+                  class="border-ink-border h-12.5 min-w-0 flex-[1_1_220px] rounded-[10px] border bg-[#111a2c] px-4 text-white placeholder:text-[#94a3b8]"
+                />
+                <button
+                  type="submit"
+                  class="bg-spark h-12.5 rounded-[10px] px-5.5 font-bold text-[#0b1220]"
+                >
+                  Quero receber
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div class="flex flex-wrap gap-3">
+              <a
+                href={rssHref}
+                class="bg-spark rounded-[10px] px-6 py-3.5 font-bold text-[#0b1220]"
+              >
+                Assinar o RSS
+              </a>
+              {profileLinks.slice(0, 2).map(({ name, url }) => (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="me noopener"
+                  class="border-ink-border hover:border-spark rounded-[10px] border px-6 py-3.5 font-semibold text-white"
+                >
+                  {name}
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <section
+      id="sobre"
+      class="site-layout flex flex-wrap items-center gap-14 py-20 sm:py-24"
+    >
+      {
+        author.photo ? (
+          <img
+            src={author.photo}
+            alt={author.name}
+            class="aspect-square w-56 shrink-0 rounded-[20px] object-cover sm:w-70"
+          />
+        ) : (
+          <div class="bg-ink flex aspect-square w-56 shrink-0 items-center justify-center rounded-[20px] sm:w-70">
+            <GearMark size="lg" class="scale-150" />
+          </div>
+        )
+      }
+      <div class="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+        <p class="section-label">Quem escreve</p>
+        <h2
+          class="font-display text-[34px] font-bold tracking-tight sm:text-[38px]"
         >
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.featured}
-          </h2>
-          <ul>
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.recentPosts}
-          </h2>
-          <ul>
-            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
-        {t.home.allPosts}
-        <IconArrowRight class="inline-block rtl:-rotate-180" />
-      </LinkButton>
-    </div>
+          {author.name}
+        </h2>
+        <p class="text-muted-foreground max-w-2xl text-[17px] leading-relaxed">
+          {author.bio}
+        </p>
+        <p class="text-muted-foreground text-[15px]">
+          O nome junta Developer e Gears, uma homenagem a Xenogears.
+        </p>
+        <ul class="flex flex-wrap gap-2">
+          {
+            author.stack.map(item => (
+              <li
+                class:list={[
+                  "rounded-md px-2.5 py-1.5 font-mono text-xs",
+                  item === "IA"
+                    ? "bg-ink text-ink-foreground"
+                    : "bg-surface border-border border",
+                ]}
+              >
+                {item}
+              </li>
+            ))
+          }
+        </ul>
+        <a
+          class="text-accent inline-flex items-center gap-1 self-start font-semibold hover:underline"
+          href={getRelativeLocaleUrl(locale, "about")}
+        >
+          Mais sobre mim <IconArrowRight class="inline-block size-5" />
+        </a>
+      </div>
+    </section>
   </main>
-  <Footer />
+  <Footer noMarginTop />
 </Layout>
 
 <script>

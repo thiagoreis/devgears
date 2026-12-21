@@ -3,7 +3,7 @@ import type { UIStrings } from "../types";
 export default {
   nav: {
     home: "Início",
-    posts: "Posts",
+    posts: "Artigos",
     tags: "Tags",
     about: "Sobre",
     archives: "Arquivo",
@@ -17,7 +17,7 @@ export default {
     sharePostViaEmail: "Compartilhar este post por e-mail",
     tagLabel: "Tags",
     backToTop: "Voltar ao topo",
-    tableOfContents: "Neste post",
+    tableOfContents: "Neste artigo",
     goBack: "Voltar",
     editPage: "Editar página",
     previousPost: "Post anterior",
@@ -31,8 +31,8 @@ export default {
   home: {
     socialLinks: "Redes",
     featured: "Destaques",
-    recentPosts: "Posts recentes",
-    allPosts: "Todos os posts",
+    recentPosts: "Artigos recentes",
+    allPosts: "Todos os artigos",
   },
   footer: {
     copyright: "Copyright",
@@ -45,8 +45,8 @@ export default {
     tagsTitle: "Tags",
     tagsDesc: "Todas as tags usadas nos posts.",
 
-    postsTitle: "Posts",
-    postsDesc: "Todos os posts publicados.",
+    postsTitle: "Artigos",
+    postsDesc: "Todos os artigos publicados.",
 
     archivesTitle: "Arquivo",
     archivesDesc: "Todos os posts, organizados por data.",
