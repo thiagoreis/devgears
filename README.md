@@ -24,6 +24,8 @@ Blog sobre desenvolvimento de software, por Thiago Reis. Construído com [Astro]
 | :-------------------------------- | :--------------------------- |
 | Título, URL, autor, redes sociais | `astro-paper.config.ts`      |
 | Texto da página inicial           | `src/pages/index.astro`      |
+| Trilhas, vídeos, newsletter, foto | `src/data/devgears.ts`       |
+| Cores e fontes                    | `src/styles/theme.css`       |
 | Página "Sobre"                    | `src/content/pages/about.md` |
 | Textos da interface em português  | `src/i18n/lang/pt-BR.ts`     |
 | Posts                             | `src/content/posts/`         |

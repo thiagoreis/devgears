@@ -13,8 +13,16 @@
       @apply text-foreground mb-3;
     }
 
-    h3 {
-      @apply italic;
+    h1,
+    h2,
+    h3,
+    h4 {
+      @apply font-display tracking-tight;
+    }
+
+    p,
+    li {
+      @apply leading-relaxed;
     }
 
     p,
@@ -28,7 +36,7 @@
     }
 
     a {
-      @apply text-foreground hover:text-accent wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
+      @apply text-accent hover:text-foreground wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
     }
 
     ul {
