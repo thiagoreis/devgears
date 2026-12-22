@@ -59,10 +59,10 @@ function formatDate(date: Date, tz?: string) {
 }
 
 const terminalTopics = [
-  { name: "agentes", description: "ferramentas, memória e function calling" },
+  { name: "agentes", description: "ferramentas e function calling" },
   { name: "rag", description: "busca, embeddings e contexto" },
-  { name: "avaliacao", description: "como medir se o modelo acertou" },
-  { name: "llms", description: "como o modelo escolhe a próxima palavra" },
+  { name: "avaliacao", description: "medir se o modelo acertou" },
+  { name: "llms", description: "como o modelo gera texto" },
 ].map((topic, index, all) => ({
   ...topic,
   branch: index === all.length - 1 ? "└──" : "├──",
@@ -158,7 +158,7 @@ const trilhaCards = trilhas.map((trilha, index) => ({
                   terminalTopics.map(({ branch, name, description }) => (
                     <li class="whitespace-nowrap">
                       <span class="text-ink-muted">{branch}</span>{" "}
-                      <span class="inline-block w-[10ch] text-[#fbbf24]">
+                      <span class="inline-block w-[11ch] text-[#fbbf24]">
                         {name}
                       </span>
                       {description}
