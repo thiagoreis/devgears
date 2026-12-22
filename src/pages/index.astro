@@ -58,6 +58,16 @@ function formatDate(date: Date, tz?: string) {
     .format("D MMM YYYY");
 }
 
+const terminalTopics = [
+  { name: "agentes", description: "ferramentas, memória e function calling" },
+  { name: "rag", description: "busca, embeddings e contexto" },
+  { name: "avaliacao", description: "como medir se o modelo acertou" },
+  { name: "llms", description: "como o modelo escolhe a próxima palavra" },
+].map((topic, index, all) => ({
+  ...topic,
+  branch: index === all.length - 1 ? "└──" : "├──",
+}));
+
 const trilhaCards = trilhas.map((trilha, index) => ({
   ...trilha,
   number: String(index + 1).padStart(2, "0"),
@@ -124,7 +134,7 @@ const trilhaCards = trilhas.map((trilha, index) => ({
           </ul>
         </div>
         <figure
-          aria-label="Trajetória do autor em forma de histórico do git"
+          aria-label="Temas do DevGears em forma de terminal"
           class="m-0 min-w-0 flex-[1_1_400px]"
         >
           <div
@@ -141,20 +151,21 @@ const trilhaCards = trilhas.map((trilha, index) => ({
             </div>
             <div class="flex flex-col gap-0.5 overflow-x-auto px-6 pt-6 pb-7">
               <div>
-                <span class="text-spark">$</span> git log --oneline --reverse
+                <span class="text-spark">$</span> tree ~/devgears -L 1
               </div>
-              <div class="mt-2 text-[#cbd5e1]">
-                <span class="text-[#fbbf24]">a1f3c2e</span> linux: servidores, shell
-                e redes
-              </div>
-              <div class="text-[#cbd5e1]">
-                <span class="text-[#fbbf24]">7b9d04a</span> dev: C#, .NET, React e
-                Azure
-              </div>
-              <div class="text-white">
-                <span class="text-[#fbbf24]">e4c81f0</span> ia: LLMs, RAG e agentes
-                em produção
-              </div>
+              <ul class="mt-2 text-[#cbd5e1]">
+                {
+                  terminalTopics.map(({ branch, name, description }) => (
+                    <li class="whitespace-nowrap">
+                      <span class="text-ink-muted">{branch}</span>{" "}
+                      <span class="inline-block w-[10ch] text-[#fbbf24]">
+                        {name}
+                      </span>
+                      {description}
+                    </li>
+                  ))
+                }
+              </ul>
               <div class="mt-3.5">
                 <span class="text-spark">$</span> cat devgears.md
               </div>
