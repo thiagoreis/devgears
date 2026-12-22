@@ -3,7 +3,7 @@ title: "Sobre"
 description: "Sobre o DevGears e quem escreve aqui."
 ---
 
-O DevGears é um blog sobre desenvolvimento de software escrito por Thiago Reis, desenvolvedor há mais de dez anos.
+O DevGears é um blog sobre desenvolvimento de software escrito por Thiago Reis, desenvolvedor desde 2009.
 
 O nome junta "Developer" e "Gears", uma referência ao jogo Xenogears.
 
