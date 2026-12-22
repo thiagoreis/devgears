@@ -35,12 +35,13 @@ content:
         required: true
       - name: pubDatetime
         label: Data de publicação
-        description: Horário de Brasília. Uma data futura agenda o post para esse dia.
+        description: Horário de Brasília. Um post com data futura só aparece no primeiro deploy feito a partir desse dia, porque o site é gerado a cada publicação.
         type: date
         required: true
         options:
           time: true
-          format: yyyy-MM-dd'T'HH:mm:ss'-03:00'
+          timezone: America/Sao_Paulo
+          format: yyyy-MM-dd'T'HH:mm:ssXXX
       - name: modDatetime
         label: Data de atualização
         description: Preencha só ao revisar um post já publicado.
@@ -48,9 +49,11 @@ content:
         default: ""
         options:
           time: true
-          format: yyyy-MM-dd'T'HH:mm:ss'-03:00'
+          timezone: America/Sao_Paulo
+          format: yyyy-MM-dd'T'HH:mm:ssXXX
       - name: tags
         label: Tags
+        description: "Para colocar o post numa trilha, use a tag da trilha: `ia-com-dotnet`, `ia-com-python`, `como-funciona` ou `linux`."
         type: string
         list: true
       - name: featured
@@ -58,8 +61,15 @@ content:
         type: boolean
       - name: draft
         label: Rascunho
-        description: Enquanto estiver marcado, o post não é publicado.
+        description: Enquanto estiver marcado, o post não é publicado. Post novo já começa como rascunho.
         type: boolean
+        default: true
+      - name: ogImage
+        label: Imagem de compartilhamento
+        description: Opcional. Sem ela, o site gera uma imagem com o título do post.
+        type: image
+        options:
+          media: imagens
       - name: body
         label: Conteúdo
         type: rich-text

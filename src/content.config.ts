@@ -24,7 +24,12 @@ const posts = defineCollection({
       featured: z.boolean().optional(),
       draft: z.boolean().optional(),
       tags: z.array(z.string()).default(["others"]),
-      ogImage: image().or(z.string()).optional(),
+      // Caminho público (ex.: /images/posts/capa.png, como o Pages CMS grava)
+      // vira texto; caminho relativo ao post continua passando pelo image().
+      ogImage: z.preprocess(
+        value => (value === "" || value === null ? undefined : value),
+        z.string().startsWith("/").or(image()).or(z.string()).optional()
+      ),
       description: z.string(),
       canonicalURL: z.string().optional(),
       hideEditPost: z.boolean().optional(),
