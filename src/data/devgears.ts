@@ -71,7 +71,7 @@ export const author = {
   name: "Thiago Reis",
   /** Caminho de uma foto em public/, por exemplo "/images/thiago.jpg". */
   photo: "",
-  bio: "Comecei administrando servidores Linux antes de 2007, desenvolvo desde 2009 com C#, .NET, React e Azure e hoje estudo e aplico engenharia de IA. O DevGears é onde eu organizo e compartilho esse caminho.",
+  bio: "Desenvolvedor de software, hoje focado em engenharia de IA com .NET e Python. O DevGears é onde eu organizo e compartilho o que estou construindo e estudando.",
   stack: ["Linux", "C# / .NET", "React", "Azure", "Python", "IA"],
 };
 
