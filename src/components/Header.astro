@@ -1,7 +1,6 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
-import IconArchive from "@/assets/icons/IconArchive.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
@@ -74,9 +73,9 @@ const isActive = (path: string) => {
       </button>
       <ul
         id="menu-items"
-        class="bg-surface border-border [&>li>a]:hover:text-accent absolute inset-x-0 top-full z-40 hidden grid-cols-3 gap-1 border-b px-4 py-3 sm:static sm:flex sm:items-center sm:gap-1 sm:border-0 sm:bg-transparent sm:p-0 [&>li>a]:block [&>li>a]:rounded-md [&>li>a]:px-3 [&>li>a]:py-2.5 [&>li>a]:text-[15px] [&>li>a]:font-medium"
+        class="bg-surface border-border [&>li>a]:hover:text-accent absolute inset-x-0 top-full z-40 hidden grid-cols-2 gap-1 border-b px-4 py-3 sm:static sm:flex sm:items-center sm:gap-1 sm:border-0 sm:bg-transparent sm:p-0 [&>li>a]:block [&>li>a]:rounded-md [&>li>a]:px-3 [&>li>a]:py-2.5 [&>li>a]:text-[15px] [&>li>a]:font-medium"
       >
-        <li class="col-span-3">
+        <li class="col-span-2">
           <a
             href={getRelativeLocaleUrl(locale, "posts")}
             class:list={{ "active-nav": isActive("/posts") }}
@@ -84,7 +83,7 @@ const isActive = (path: string) => {
             {t.nav.posts}
           </a>
         </li>
-        <li class="col-span-3">
+        <li class="col-span-2">
           <a
             href={getRelativeLocaleUrl(locale, "trilhas")}
             class:list={{ "active-nav": isActive("/trilhas") }}
@@ -92,7 +91,7 @@ const isActive = (path: string) => {
             Trilhas
           </a>
         </li>
-        <li class="col-span-3">
+        <li class="col-span-2">
           <a
             href={getRelativeLocaleUrl(locale, "about")}
             class:list={{ "active-nav": isActive("/about") }}
@@ -100,24 +99,6 @@ const isActive = (path: string) => {
             {t.nav.about}
           </a>
         </li>
-        {
-          features.showArchives && (
-            <li class="col-span-1 flex items-center justify-center">
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "archives")}
-                class:list={[
-                  "focus-outline relative flex size-11 items-center justify-center rounded-md",
-                  { "text-accent": isActive("/archives") },
-                ]}
-                title={t.nav.archives}
-                aria-label={t.nav.archives}
-              >
-                <IconArchive class="size-5.5" />
-                <span class="sr-only">{t.nav.archives}</span>
-              </LinkButton>
-            </li>
-          )
-        }
         {
           features.search !== false && (
             <li class="col-span-1 flex items-center justify-center">
@@ -152,7 +133,7 @@ const isActive = (path: string) => {
             </li>
           )
         }
-        <li class="col-span-3 sm:ms-2">
+        <li class="col-span-2 sm:ms-2">
           <a
             href={`${getRelativeLocaleUrl(locale, "")}#acompanhe`}
             class="bg-ink! text-ink-foreground! hover:text-spark! text-center text-sm! font-semibold!"

@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
@@ -7,6 +8,7 @@ import Datetime from "@/components/Datetime.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostTrail, getReadingTime, getStackTags } from "@/utils/postMeta";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
 import EditPost from "./_components/EditPost.astro";
@@ -72,9 +74,14 @@ const {
   modDatetime,
   timezone,
   tags,
+  level,
   hideEditPost,
   hideToc,
 } = post.data;
+
+const trail = getPostTrail(post);
+const readingTime = getReadingTime(post);
+const stackTags = getStackTags(post);
 
 const { Content, headings } = await render(post);
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
@@ -117,6 +124,31 @@ const ogImage = ogImageUrl
     class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
     data-pagefind-body
   >
+    {
+      (trail || level) && (
+        <div class="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs">
+          {trail && (
+            <a
+              href={`${getRelativeLocaleUrl(locale, "trilhas")}#${trail.slug}`}
+              class="text-accent font-medium hover:underline"
+            >
+              {trail.title}
+            </a>
+          )}
+          {trail && level && (
+            <span aria-hidden="true" class="text-muted-foreground">
+              ·
+            </span>
+          )}
+          {level && (
+            <span class="bg-surface border-border text-muted-foreground rounded-md border px-2 py-0.5 text-[11px]">
+              {level}
+            </span>
+          )}
+        </div>
+      )
+    }
+
     <h1
       style={{ viewTransitionName: toTransitionName(post.id) }}
       class="font-display text-foreground inline-block text-3xl leading-tight font-bold tracking-tight sm:text-[44px]"
@@ -128,18 +160,43 @@ const ogImage = ogImageUrl
       {description}
     </p>
 
-    <div class="border-border mt-6 flex items-center gap-2 border-y py-4">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      <span
-        aria-hidden="true"
-        class:list={[
-          "text-muted-foreground max-sm:hidden",
-          { hidden: !config.features.editPost?.enabled || hideEditPost },
-        ]}
-      >
-        |
-      </span>
-      <EditPost {hideEditPost} {post} class="max-sm:hidden" />
+    <div class="border-border mt-6 flex flex-col gap-3 border-y py-4">
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
+        <span aria-hidden="true" class="text-muted-foreground">·</span>
+        <span class="text-muted-foreground font-mono text-sm">
+          {readingTime}
+        </span>
+        <span
+          aria-hidden="true"
+          class:list={[
+            "text-muted-foreground max-sm:hidden",
+            { hidden: !config.features.editPost?.enabled || hideEditPost },
+          ]}
+        >
+          |
+        </span>
+        <EditPost {hideEditPost} {post} class="max-sm:hidden" />
+      </div>
+      {
+        stackTags.length > 0 && (
+          <ul class="flex flex-wrap gap-2" aria-label="Tags da stack">
+            {stackTags.map(tag => (
+              <li>
+                <a
+                  href={getRelativeLocaleUrl(
+                    locale,
+                    `tags/${slugifyStr(tag)}/`
+                  )}
+                  class="bg-surface border-border text-muted-foreground hover:border-accent hover:text-accent inline-block rounded-md border px-2 py-0.5 font-mono text-xs transition-colors"
+                >
+                  #{tag}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
     </div>
 
     <div class="post-body mt-8">

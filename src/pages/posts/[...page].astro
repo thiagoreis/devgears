@@ -1,6 +1,10 @@
 ---
-import type { GetStaticPaths } from "astro";
-import { getCollection } from "astro:content";
+import type { GetStaticPaths, Page } from "astro";
+import { getCollection, type CollectionEntry } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
@@ -9,18 +13,50 @@ import Card from "@/components/Card.astro";
 import Footer from "@/components/Footer.astro";
 import Pagination from "@/components/Pagination.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getUniqueTags } from "@/utils/getUniqueTags";
+import { resolveTimezone } from "@/utils/resolveTimezone";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
 export const getStaticPaths = (async ({ paginate }) => {
   const posts = await getCollection("posts", ({ data }) => !data.draft);
-  return paginate(getSortedPosts(posts), { pageSize: config.posts.perPage });
+  const sortedPosts = getSortedPosts(posts);
+  return paginate(sortedPosts, {
+    pageSize: config.posts.perPage,
+    props: { allPosts: sortedPosts },
+  });
 }) satisfies GetStaticPaths;
 
-const { page } = Astro.props;
+type Props = {
+  page: Page<CollectionEntry<"posts">>;
+  allPosts: CollectionEntry<"posts">[];
+};
+
+const { page, allPosts } = Astro.props;
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
+const trilhasPath = getRelativeLocaleUrl(locale, "trilhas");
+const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
+
+const years = Array.from(
+  new Set(
+    allPosts.map(post =>
+      String(
+        dayjs(post.data.pubDatetime)
+          .tz(resolveTimezone(post.data.timezone ?? config.site.timezone))
+          .year()
+      )
+    )
+  )
+).sort((a, b) => Number(b) - Number(a));
+
+const uniqueTags = getUniqueTags(allPosts).filter(
+  ({ tag }) => tag !== "others"
+);
 ---
 
 <Layout title={`${t.pages.postsTitle} | ${config.site.title}`}>
@@ -29,12 +65,260 @@ const t = useTranslations(locale);
   <Breadcrumb />
 
   <Main pageTitle={t.pages.postsTitle} pageDesc={t.pages.postsDesc}>
-    <ul>
-      {page.data.map(data => <Card {...data} />)}
-    </ul>
+    {
+      allPosts.length > 0 ? (
+        <>
+          <section
+            aria-label="Filtrar artigos por ano e tag"
+            id="posts-filters"
+            class="bg-surface border-border mb-6 flex flex-col gap-4 rounded-xl border p-4 sm:p-5"
+          >
+            {years.length > 0 && (
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-muted-foreground me-1 font-mono text-xs uppercase">
+                  Ano:
+                </span>
+                <button
+                  type="button"
+                  data-filter-year="all"
+                  aria-pressed="true"
+                  class="filter-pill bg-ink text-ink-foreground border-ink rounded-md border px-2.5 py-1 font-mono text-xs transition-colors"
+                >
+                  Todos
+                </button>
+                {years.map(year => (
+                  <button
+                    type="button"
+                    data-filter-year={year}
+                    aria-pressed="false"
+                    class="filter-pill bg-background border-border text-muted-foreground hover:border-accent hover:text-accent rounded-md border px-2.5 py-1 font-mono text-xs transition-colors"
+                  >
+                    {year}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {uniqueTags.length > 0 && (
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-muted-foreground me-1 font-mono text-xs uppercase">
+                  Tag:
+                </span>
+                <button
+                  type="button"
+                  data-filter-tag="all"
+                  aria-pressed="true"
+                  class="filter-pill bg-ink text-ink-foreground border-ink rounded-md border px-2.5 py-1 font-mono text-xs transition-colors"
+                >
+                  Todas
+                </button>
+                {uniqueTags.map(({ tag, tagName }) => (
+                  <button
+                    type="button"
+                    data-filter-tag={tag}
+                    aria-pressed="false"
+                    class="filter-pill bg-background border-border text-muted-foreground hover:border-accent hover:text-accent rounded-md border px-2.5 py-1 font-mono text-xs transition-colors"
+                  >
+                    #{tagName}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div
+              id="filter-status"
+              class="text-muted-foreground hidden items-center justify-between gap-2 border-t pt-3 font-mono text-xs"
+            >
+              <span id="filter-count" />
+              <button
+                type="button"
+                id="filter-reset"
+                class="text-accent font-medium hover:underline"
+              >
+                Limpar filtros
+              </button>
+            </div>
+          </section>
+
+          <ul id="posts-list">
+            {page.data.map(post => (
+              <Card {...post} />
+            ))}
+          </ul>
+
+          {page.lastPage > 1 && (
+            <ul id="posts-archive-list" class="hidden">
+              {allPosts.map(post => (
+                <Card {...post} />
+              ))}
+            </ul>
+          )}
+
+          <p
+            id="filter-empty"
+            class="bg-surface border-border text-muted-foreground hidden rounded-xl border border-dashed px-6 py-8 text-center text-[15px]"
+          >
+            Nenhum artigo encontrado para essa combinação de ano e tag.
+          </p>
+        </>
+      ) : (
+        <div class="bg-surface border-border rounded-2xl border border-dashed p-10 text-center">
+          <p class="font-display text-xl font-semibold">
+            Nenhum artigo publicado ainda.
+          </p>
+          <p class="text-muted-foreground mx-auto mt-2 max-w-lg leading-relaxed">
+            Explore as{" "}
+            <a class="text-accent underline" href={trilhasPath}>
+              trilhas temáticas
+            </a>{" "}
+            ou assine o{" "}
+            <a class="text-accent underline" href={rssHref}>
+              RSS
+            </a>{" "}
+            para acompanhar as publicações inaugurais.
+          </p>
+        </div>
+      )
+    }
   </Main>
 
-  <Pagination {page} />
+  <div id="posts-pagination">
+    <Pagination {page} />
+  </div>
 
   <Footer noMarginTop={page.lastPage > 1} />
 </Layout>
+
+<script>
+  function initPostFilters() {
+    const container = document.getElementById("posts-filters");
+    const pageList = document.getElementById("posts-list");
+    if (!container || !pageList) return;
+
+    const archiveList = document.getElementById("posts-archive-list");
+    const pagination = document.getElementById("posts-pagination");
+    const statusBar = document.getElementById("filter-status");
+    const countLabel = document.getElementById("filter-count");
+    const resetBtn = document.getElementById("filter-reset");
+    const emptyState = document.getElementById("filter-empty");
+
+    const yearButtons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("[data-filter-year]")
+    );
+    const tagButtons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("[data-filter-tag]")
+    );
+
+    const params = new URLSearchParams(window.location.search);
+    let activeYear = params.get("ano") || "all";
+    let activeTag = params.get("tag") || "all";
+
+    const validYears = new Set(
+      yearButtons.map(btn => btn.dataset.filterYear || "all")
+    );
+    const validTags = new Set(
+      tagButtons.map(btn => btn.dataset.filterTag || "all")
+    );
+
+    if (!validYears.has(activeYear)) activeYear = "all";
+    if (!validTags.has(activeTag)) activeTag = "all";
+
+    const activeClasses = ["bg-ink", "text-ink-foreground", "border-ink"];
+    const inactiveClasses = [
+      "bg-background",
+      "border-border",
+      "text-muted-foreground",
+      "hover:border-accent",
+      "hover:text-accent",
+    ];
+
+    function setButtonState(btn: HTMLButtonElement, isSelected: boolean) {
+      btn.setAttribute("aria-pressed", String(isSelected));
+      for (const cls of activeClasses) btn.classList.toggle(cls, isSelected);
+      for (const cls of inactiveClasses) btn.classList.toggle(cls, !isSelected);
+    }
+
+    function applyFilters(syncUrl = true) {
+      for (const btn of yearButtons) {
+        setButtonState(btn, btn.dataset.filterYear === activeYear);
+      }
+      for (const btn of tagButtons) {
+        setButtonState(btn, btn.dataset.filterTag === activeTag);
+      }
+
+      const isFiltered = activeYear !== "all" || activeTag !== "all";
+      const activeList = isFiltered && archiveList ? archiveList : pageList;
+      if (!activeList) return;
+
+      if (archiveList) {
+        pageList?.classList.toggle("hidden", isFiltered);
+        archiveList.classList.toggle("hidden", !isFiltered);
+      }
+      if (pagination) {
+        pagination.classList.toggle("hidden", isFiltered);
+      }
+
+      const cards = Array.from(
+        activeList.querySelectorAll<HTMLElement>("[data-post-card]")
+      );
+      let visibleCount = 0;
+
+      for (const card of cards) {
+        const cardYear = card.dataset.year || "";
+        const cardTags = (card.dataset.tags || "").split(",").filter(Boolean);
+        const matchesYear = activeYear === "all" || cardYear === activeYear;
+        const matchesTag = activeTag === "all" || cardTags.includes(activeTag);
+        const show = matchesYear && matchesTag;
+
+        card.classList.toggle("hidden", !show);
+        if (show) visibleCount += 1;
+      }
+
+      if (statusBar && countLabel) {
+        statusBar.classList.toggle("hidden", !isFiltered);
+        statusBar.classList.toggle("flex", isFiltered);
+        countLabel.textContent = `${visibleCount} ${
+          visibleCount === 1 ? "artigo encontrado" : "artigos encontrados"
+        }`;
+      }
+
+      if (emptyState) {
+        emptyState.classList.toggle("hidden", visibleCount > 0);
+      }
+
+      if (syncUrl) {
+        const url = new URL(window.location.href);
+        if (activeYear === "all") url.searchParams.delete("ano");
+        else url.searchParams.set("ano", activeYear);
+        if (activeTag === "all") url.searchParams.delete("tag");
+        else url.searchParams.set("tag", activeTag);
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+
+    for (const btn of yearButtons) {
+      btn.addEventListener("click", () => {
+        activeYear = btn.dataset.filterYear || "all";
+        applyFilters();
+      });
+    }
+
+    for (const btn of tagButtons) {
+      btn.addEventListener("click", () => {
+        activeTag = btn.dataset.filterTag || "all";
+        applyFilters();
+      });
+    }
+
+    resetBtn?.addEventListener("click", () => {
+      activeYear = "all";
+      activeTag = "all";
+      applyFilters();
+    });
+
+    applyFilters(false);
+  }
+
+  initPostFilters();
+  document.addEventListener("astro:after-swap", initPostFilters);
+</script>

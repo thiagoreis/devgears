@@ -36,7 +36,7 @@ const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
           </span>
         </span>
         <p class="text-muted-foreground text-[15px] leading-relaxed">
-          IA aplicada ao desenvolvimento, sem hype.
+          Notas técnicas sobre engenharia de software, IA aplicada e Linux.
         </p>
       </div>
       <div class="flex flex-wrap gap-14">
@@ -61,16 +61,12 @@ const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
           >
             Trilhas
           </a>
-          {
-            config.features.showArchives && (
-              <a
-                class="hover:text-accent"
-                href={getRelativeLocaleUrl(locale, "archives")}
-              >
-                {t.nav.archives}
-              </a>
-            )
-          }
+          <a
+            class="hover:text-accent"
+            href={getRelativeLocaleUrl(locale, "about")}
+          >
+            {t.nav.about}
+          </a>
           <a class="hover:text-accent" href={rssHref}>RSS</a>
         </nav>
         <nav
