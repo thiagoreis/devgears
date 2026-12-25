@@ -11,33 +11,33 @@ export type Trilha = {
 };
 
 /**
- * Para colocar um artigo numa trilha, use o slug da trilha como tag do post
- * (por exemplo, `tags: [ia-com-dotnet]`).
+ * Para colocar um artigo numa trilha, use o campo `trail` no frontmatter
+ * (por exemplo, `trail: ia-com-dotnet`) ou o slug da trilha nas tags.
  */
 export const trilhas: Trilha[] = [
   {
     slug: "ia-com-dotnet",
-    title: "IA com .NET",
+    title: "Engenharia de IA com .NET",
     description:
-      "Microsoft.Extensions.AI, Semantic Kernel e agentes no ecossistema que você já usa no trabalho.",
+      "Integrações com Microsoft.Extensions.AI, Semantic Kernel e agentes voltados para APIs e sistemas corporativos.",
   },
   {
     slug: "ia-com-python",
-    title: "IA com Python",
+    title: "Pipelines de IA com Python",
     description:
-      "LLMs, RAG e avaliação com as bibliotecas que o mercado usa, do notebook à API.",
+      "Arquitetura de RAG, orquestração de LLMs e avaliação de modelos — do protótipo à API em produção.",
   },
   {
     slug: "como-funciona",
-    title: "Entendendo como funciona",
+    title: "Fundamentos e Arquitetura",
     description:
-      "Conceitos por dentro, de como um LLM escolhe a próxima palavra ao que o garbage collector faz.",
+      "Análise técnica de mecanismos essenciais: de inferência e atenção em LLMs a gerenciamento de memória e runtimes.",
   },
   {
     slug: "linux",
-    title: "Linux para quem desenvolve",
+    title: "Linux, Containers e Workflow",
     description:
-      "Terminal, containers e o ambiente de trabalho montado sem mistério.",
+      "Produtividade no terminal, Docker, automação e ambientes de desenvolvimento reproduzíveis.",
   },
 ];
 
@@ -71,8 +71,16 @@ export const author = {
   name: "Thiago Reis",
   /** Caminho de uma foto em public/, por exemplo "/images/thiago.jpg". */
   photo: "",
-  bio: "Desenvolvedor de software, hoje focado em engenharia de IA com .NET e Python. O DevGears é onde eu organizo e compartilho o que estou construindo e estudando.",
-  stack: ["Linux", "C# / .NET", "React", "Azure", "Python", "IA"],
+  bio: "Desenvolvedor de software focado em engenharia de IA aplicada, ecossistema .NET/Python e infraestrutura Linux. No DevGears, documento arquiteturas, experimentos e lições aprendidas colocando sistemas e modelos em produção.",
+  stack: [
+    "C# / .NET",
+    "Python",
+    "IA Aplicada",
+    "Linux",
+    "Docker",
+    "SQL Server",
+    "React",
+  ],
 };
 
 /** Links de perfil mostrados no hero e no rodapé. */

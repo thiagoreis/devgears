@@ -46,7 +46,8 @@ export default {
     tagsDesc: "Todas as tags usadas nos posts.",
 
     postsTitle: "Artigos",
-    postsDesc: "Todos os artigos publicados.",
+    postsDesc:
+      "Notas técnicas sobre IA aplicada, arquitetura de sistemas e Linux — filtre por ano ou tag.",
 
     archivesTitle: "Arquivo",
     archivesDesc: "Todos os posts, organizados por data.",

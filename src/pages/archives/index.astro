@@ -21,10 +21,10 @@ dayjs.extend(timezone);
 
 const locale = Astro.currentLocale ?? config.site.lang;
 
-// Redirect to 404 page if `showArchives` config is false
-const notFoundUrl = getRelativeLocaleUrl(locale, "404");
-if (!config.features.showArchives && notFoundUrl) {
-  return Astro.rewrite(notFoundUrl);
+// Redirect to /posts when `showArchives` config is false (archives are integrated into Articles)
+const postsUrl = getRelativeLocaleUrl(locale, "posts");
+if (!config.features.showArchives && postsUrl) {
+  return Astro.redirect(postsUrl, 301);
 }
 
 const t = useTranslations(locale);

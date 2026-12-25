@@ -7,7 +7,7 @@ export default defineAstroPaperConfig({
     url: "https://devgears.vercel.app/",
     title: "DevGears",
     description:
-      "Conceitos de desenvolvimento de software explicados em português: .NET, React, Linux e AI Engineering.",
+      "Notas técnicas sobre engenharia de software, IA aplicada (.NET e Python), arquitetura de sistemas e Linux.",
     author: "Thiago Reis",
     profile: "https://github.com/thiagoreis",
     // Sem arquivo em public/, o tema gera a imagem de compartilhamento (/og.png).
@@ -23,7 +23,7 @@ export default defineAstroPaperConfig({
   features: {
     lightAndDarkMode: true,
     dynamicOgImage: true,
-    showArchives: true,
+    showArchives: false,
     showBackButton: true,
     editPost: {
       enabled: true,

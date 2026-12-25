@@ -12,7 +12,12 @@ import Footer from "@/components/Footer.astro";
 import GearMark from "@/components/GearMark.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
-import { slugifyStr } from "@/utils/slugify";
+import {
+  getPostTrail,
+  getReadingTime,
+  getStackTags,
+  postBelongsToTrail,
+} from "@/utils/postMeta";
 import { toTransitionName } from "@/utils/toTransitionName";
 import { resolveTimezone } from "@/utils/resolveTimezone";
 import {
@@ -41,14 +46,8 @@ const homePath = getRelativeLocaleUrl(locale, "");
 const trilhasPath = getRelativeLocaleUrl(locale, "trilhas");
 const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
 
-const trilhaBySlug = new Map(trilhas.map(trilha => [trilha.slug, trilha]));
-
-function labelFor(tags: string[]) {
-  for (const tag of tags) {
-    const trilha = trilhaBySlug.get(slugifyStr(tag));
-    if (trilha) return trilha.title;
-  }
-  return tags[0];
+function labelFor(post: (typeof sortedPosts)[number]) {
+  return getPostTrail(post)?.title ?? getStackTags(post)[0] ?? "Artigo";
 }
 
 function formatDate(date: Date, tz?: string) {
@@ -59,10 +58,26 @@ function formatDate(date: Date, tz?: string) {
 }
 
 const terminalTopics = [
-  { name: "agentes", description: "ferramentas e function calling" },
-  { name: "rag", description: "busca, embeddings e contexto" },
-  { name: "avaliacao", description: "medir se o modelo acertou" },
-  { name: "llms", description: "como o modelo gera texto" },
+  {
+    name: "agentes/",
+    description: "ferramentas, orquestração e function calling",
+  },
+  {
+    name: "rag/",
+    description: "embeddings, recuperação e janela de contexto",
+  },
+  {
+    name: "avaliacao/",
+    description: "métricas, benchmarks e testes de LLMs",
+  },
+  {
+    name: "fundamentos/",
+    description: "como modelos e runtimes funcionam por baixo",
+  },
+  {
+    name: "linux/",
+    description: "terminal, containers e ambiente de trabalho",
+  },
 ].map((topic, index, all) => ({
   ...topic,
   branch: index === all.length - 1 ? "└──" : "├──",
@@ -71,9 +86,8 @@ const terminalTopics = [
 const trilhaCards = trilhas.map((trilha, index) => ({
   ...trilha,
   number: String(index + 1).padStart(2, "0"),
-  count: sortedPosts.filter(({ data }) =>
-    data.tags.some(tag => slugifyStr(tag) === trilha.slug)
-  ).length,
+  count: sortedPosts.filter(post => postBelongsToTrail(post, trilha.slug))
+    .length,
 }));
 ---
 
@@ -85,20 +99,17 @@ const trilhaCards = trilhas.map((trilha, index) => ({
         class="site-layout flex flex-wrap items-center gap-12 py-16 sm:py-24"
       >
         <div class="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-          <p class="section-label">Engenharia de software · IA aplicada</p>
+          <p class="section-label">Engenharia de Software · IA · Linux</p>
           <h1
             class="font-display max-w-2xl text-[clamp(2.4rem,5vw,3.9rem)] leading-[1.04] font-bold tracking-[-0.025em]"
           >
-            IA aplicada ao desenvolvimento, sem hype.
+            IA, sistemas e Linux para quem coloca código em produção.
           </h1>
           <p
-            class="text-foreground max-w-xl text-xl leading-snug font-medium sm:text-[22px]"
+            class="text-muted-foreground max-w-xl text-lg leading-relaxed sm:text-[19px]"
           >
-            Engenharia de IA na prática, por quem coloca código em produção.
-          </p>
-          <p class="text-muted-foreground max-w-xl text-[17px] leading-relaxed">
-            Sou Thiago Reis, desenvolvedor de software. Aqui eu explico IA por
-            dentro, com exemplos e código que roda.
+            Notas técnicas, arquiteturas e código executável. Do funcionamento
+            interno de LLMs e agentes à infraestrutura no terminal.
           </p>
           <div class="mt-2 flex flex-wrap gap-3">
             <a
@@ -158,7 +169,7 @@ const trilhaCards = trilhas.map((trilha, index) => ({
                   terminalTopics.map(({ branch, name, description }) => (
                     <li class="whitespace-nowrap">
                       <span class="text-ink-muted">{branch}</span>{" "}
-                      <span class="inline-block w-[11ch] text-[#fbbf24]">
+                      <span class="inline-block w-[14ch] text-[#fbbf24]">
                         {name}
                       </span>
                       {description}
@@ -169,8 +180,8 @@ const trilhaCards = trilhas.map((trilha, index) => ({
               <div class="mt-3.5">
                 <span class="text-spark">$</span> cat devgears.md
               </div>
-              <div class="text-white">Conceitos explicados por dentro.</div>
-              <div class="text-white">Aplicados em projetos reais.</div>
+              <div class="text-white">Entender o mecanismo.</div>
+              <div class="text-white">Construir em produção.</div>
               <div class="mt-3.5" aria-hidden="true">
                 <span class="text-spark">$</span>
                 <span
@@ -212,10 +223,10 @@ const trilhaCards = trilhas.map((trilha, index) => ({
                 <span class="text-muted-foreground text-[15px] leading-relaxed">
                   {description}
                 </span>
-                <span class="text-muted-foreground mt-auto pt-2 font-mono text-xs">
+                <span class="text-accent mt-auto pt-2 font-mono text-xs">
                   {count === 0
-                    ? "Em breve"
-                    : `${count} ${count === 1 ? "artigo" : "artigos"}`}
+                    ? "Explorar trilha →"
+                    : `${count} ${count === 1 ? "artigo" : "artigos"} →`}
                 </span>
               </a>
             </li>
@@ -255,8 +266,15 @@ const trilhaCards = trilhas.map((trilha, index) => ({
               href={getPostUrl(highlight.id, highlight.filePath, locale)}
               class="bg-ink text-ink-foreground border-ink-border flex min-w-0 flex-[1_1_480px] flex-col justify-between gap-10 rounded-2xl border p-8 sm:p-10"
             >
-              <span class="bg-spark self-start rounded-md px-2.5 py-1 font-mono text-xs text-[#0b1220]">
-                {labelFor(highlight.data.tags)}
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="bg-spark rounded-md px-2.5 py-1 font-mono text-xs text-[#0b1220]">
+                  {labelFor(highlight)}
+                </span>
+                {highlight.data.level && (
+                  <span class="border-ink-border rounded-md border px-2.5 py-1 font-mono text-xs text-[#cbd5e1]">
+                    {highlight.data.level}
+                  </span>
+                )}
               </span>
               <span class="flex flex-col gap-4">
                 <span
@@ -268,12 +286,23 @@ const trilhaCards = trilhas.map((trilha, index) => ({
                 <span class="text-[16px] leading-relaxed text-[#cbd5e1]">
                   {highlight.data.description}
                 </span>
-                <span class="text-ink-muted font-mono text-[13px]">
-                  {formatDate(
-                    highlight.data.pubDatetime,
-                    highlight.data.timezone
-                  )}
+                <span class="text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px]">
+                  <span>
+                    {formatDate(
+                      highlight.data.pubDatetime,
+                      highlight.data.timezone
+                    )}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{getReadingTime(highlight)}</span>
                 </span>
+                {getStackTags(highlight).length > 0 && (
+                  <span class="flex flex-wrap gap-2 font-mono text-xs text-[#94a3b8]">
+                    {getStackTags(highlight).map(tag => (
+                      <span>#{tag}</span>
+                    ))}
+                  </span>
+                )}
               </span>
             </a>
             {otherPosts.length > 0 && (
@@ -284,8 +313,13 @@ const trilhaCards = trilhas.map((trilha, index) => ({
                       href={getPostUrl(post.id, post.filePath, locale)}
                       class="group flex flex-col gap-2 py-5"
                     >
-                      <span class="text-accent font-mono text-xs">
-                        {labelFor(post.data.tags)}
+                      <span class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                        <span class="text-accent">{labelFor(post)}</span>
+                        {post.data.level && (
+                          <span class="bg-surface border-border text-muted-foreground rounded border px-2 py-0.5 text-[11px]">
+                            {post.data.level}
+                          </span>
+                        )}
                       </span>
                       <span
                         class="font-display group-hover:text-accent text-[21px] leading-snug font-semibold"
@@ -293,8 +327,15 @@ const trilhaCards = trilhas.map((trilha, index) => ({
                       >
                         {post.data.title}
                       </span>
-                      <span class="text-muted-foreground font-mono text-xs">
-                        {formatDate(post.data.pubDatetime, post.data.timezone)}
+                      <span class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs">
+                        <span>
+                          {formatDate(
+                            post.data.pubDatetime,
+                            post.data.timezone
+                          )}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{getReadingTime(post)}</span>
                       </span>
                     </a>
                   </li>
@@ -305,14 +346,18 @@ const trilhaCards = trilhas.map((trilha, index) => ({
         ) : (
           <div class="bg-surface border-border rounded-2xl border border-dashed p-10 text-center">
             <p class="font-display text-xl font-semibold">
-              Os primeiros artigos estão a caminho.
+              Publicação em preparo.
             </p>
-            <p class="text-muted-foreground mt-2">
-              Enquanto isso, você pode acompanhar pelo{" "}
+            <p class="text-muted-foreground mx-auto mt-2 max-w-lg leading-relaxed">
+              Explore as{" "}
+              <a class="text-accent underline" href={trilhasPath}>
+                trilhas temáticas
+              </a>{" "}
+              ou assine o{" "}
               <a class="text-accent underline" href={rssHref}>
                 RSS
-              </a>
-              .
+              </a>{" "}
+              para receber os artigos inaugurais assim que forem ao ar.
             </p>
           </div>
         )
@@ -380,15 +425,15 @@ const trilhaCards = trilhas.map((trilha, index) => ({
             {newsletter.formAction ? "Newsletter" : "Acompanhe"}
           </p>
           <h2
-            class="font-display text-[32px] leading-[1.12] font-bold tracking-tight text-white sm:text-[38px]"
+            class="font-display text-[30px] leading-[1.14] font-bold tracking-tight text-white sm:text-[36px]"
           >
-            IA aplicada, sem hype, direto para você.
+            Novos artigos direto no seu leitor de RSS ou nas redes.
           </h2>
           <p class="max-w-lg text-[17px] leading-relaxed text-[#cbd5e1]">
             {
               newsletter.formAction
-                ? `Um resumo${newsletter.frequency ? ` ${newsletter.frequency}` : ""} com o que eu publiquei, o que testei e o que vale a sua atenção.`
-                : "Receba cada artigo novo pelo RSS ou acompanhe pelas redes."
+                ? `Um resumo${newsletter.frequency ? ` ${newsletter.frequency}` : ""} com novas análises técnicas, arquiteturas e experimentos publicados.`
+                : "Acompanhe novas análises técnicas, arquiteturas e código em produção sem depender de algoritmos."
             }
           </p>
         </div>
@@ -469,10 +514,24 @@ const trilhaCards = trilhas.map((trilha, index) => ({
           {author.name}
         </h2>
         <p class="text-muted-foreground max-w-2xl text-[17px] leading-relaxed">
-          {author.bio}
+          Desenvolvedor de software focado em{" "}
+          <strong class="text-foreground font-semibold">
+            engenharia de IA aplicada
+          </strong>
+          ,{" "}
+          <strong class="text-foreground font-semibold">
+            ecossistema .NET/Python
+          </strong>{" "}
+          e{" "}
+          <strong class="text-foreground font-semibold">
+            infraestrutura Linux
+          </strong>
+          . No DevGears, documento arquiteturas, experimentos e lições aprendidas
+          colocando sistemas e modelos em produção.
         </p>
-        <p class="text-muted-foreground text-[15px]">
-          O nome junta Developer e Gears, uma homenagem a Xenogears.
+        <p class="text-muted-foreground text-[15px] italic">
+          (O nome une Developer e Gears — uma referência direta à engenharia de
+          sistemas e a Xenogears.)
         </p>
         <ul class="flex flex-wrap gap-2">
           {
@@ -480,7 +539,7 @@ const trilhaCards = trilhas.map((trilha, index) => ({
               <li
                 class:list={[
                   "rounded-md px-2.5 py-1.5 font-mono text-xs",
-                  item === "IA"
+                  item === "IA Aplicada"
                     ? "bg-ink text-ink-foreground"
                     : "bg-surface border-border border",
                 ]}

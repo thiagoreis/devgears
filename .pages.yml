@@ -51,9 +51,36 @@ content:
           time: true
           timezone: America/Sao_Paulo
           format: yyyy-MM-dd'T'HH:mm:ssXXX
+      - name: trail
+        label: Trilha
+        description: Trilha temática à qual o artigo pertence.
+        type: select
+        options:
+          values:
+            - value: ia-com-dotnet
+              label: Engenharia de IA com .NET
+            - value: ia-com-python
+              label: Pipelines de IA com Python
+            - value: como-funciona
+              label: Fundamentos e Arquitetura
+            - value: linux
+              label: Linux, Containers e Workflow
+      - name: level
+        label: Nível
+        description: Nível técnico do artigo.
+        type: select
+        options:
+          values:
+            - Iniciante
+            - Intermediário
+            - Avançado
+      - name: readingTime
+        label: Tempo de leitura
+        description: Opcional (ex.: "8 min"). Se ficar vazio, é calculado automaticamente.
+        type: string
       - name: tags
         label: Tags
-        description: "Para colocar o post numa trilha, use a tag da trilha: `ia-com-dotnet`, `ia-com-python`, `como-funciona` ou `linux`."
+        description: "Tags de stack (ex.: `dotnet`, `python`, `rag`, `linux`, `docker`)."
         type: string
         list: true
       - name: featured

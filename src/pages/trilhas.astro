@@ -7,7 +7,7 @@ import Main from "@/components/Main.astro";
 import Card from "@/components/Card.astro";
 import Footer from "@/components/Footer.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
-import { slugifyStr } from "@/utils/slugify";
+import { postBelongsToTrail } from "@/utils/postMeta";
 import { trilhas } from "@/data/devgears";
 import config from "@/config";
 
@@ -16,21 +16,19 @@ const posts = getSortedPosts(await getCollection("posts"));
 const sections = trilhas.map((trilha, index) => ({
   ...trilha,
   number: String(index + 1).padStart(2, "0"),
-  posts: posts.filter(({ data }) =>
-    data.tags.some(tag => slugifyStr(tag) === trilha.slug)
-  ),
+  posts: posts.filter(post => postBelongsToTrail(post, trilha.slug)),
 }));
 ---
 
 <Layout
   title={`Trilhas | ${config.site.title}`}
-  description="Os artigos do DevGears organizados por caminho de estudo."
+  description="Artigos técnicos do DevGears organizados por trilha de engenharia e profundidade."
 >
   <Header />
   <Breadcrumb />
   <Main
     pageTitle="Trilhas"
-    pageDesc="Os artigos organizados por caminho de estudo, do primeiro passo ao mais avançado."
+    pageDesc="Artigos técnicos organizados por trilha de engenharia e profundidade."
   >
     <div class="flex flex-col gap-14 pb-8">
       {
@@ -48,8 +46,8 @@ const sections = trilhas.map((trilha, index) => ({
                 ))}
               </ul>
             ) : (
-              <p class="bg-surface border-border mt-2 rounded-xl border border-dashed px-5 py-4 text-[15px]">
-                Os primeiros artigos desta trilha estão a caminho.
+              <p class="bg-surface border-border text-muted-foreground mt-2 rounded-xl border border-dashed px-5 py-4 text-[15px]">
+                Artigos desta trilha serão listados aqui conforme publicados.
               </p>
             )}
           </section>
